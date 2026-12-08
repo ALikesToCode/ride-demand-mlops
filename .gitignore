@@ -1,0 +1,37 @@
+# Python and tooling
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Data and models: rebuilt by `dvc repro`, stored in the DVC cache and remote, never in git
+/data/
+/models/
+
+# MLflow local store and run output
+/mlruns/
+mlartifacts/
+*.db
+
+# DVC local remote (stand-in for S3, GCS or similar)
+/.dvcstore/
+
+# Generated at run time, not pipeline outputs
+/reports/retrain.json
+/requests.*
+/predictions.csv
+
+# Local configuration and logs
+.env
+*.log
+.DS_Store
+.idea/
+.vscode/

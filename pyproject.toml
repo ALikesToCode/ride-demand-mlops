@@ -1,0 +1,99 @@
+[project]
+name = "ride-demand-mlops"
+version = "0.1.0"
+description = "End-to-end MLOps pipeline for hourly bike-share demand: DVC, MLflow, a promotion gate, a FastAPI service and drift monitoring."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Abhyudaya Baiju Tharakan" }]
+requires-python = ">=3.12"
+# Runtime dependencies: everything the prediction service and the batch CLI need.
+# Pipeline-only tools (MLflow, pandera, DVC, pyarrow) live in the "pipeline" group
+# so the service image stays small.
+dependencies = [
+    "fastapi>=0.115",
+    "joblib>=1.4",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pydantic>=2.11",
+    "pydantic-settings>=2.6",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.6",
+    "uvicorn>=0.32",
+]
+
+[project.scripts]
+ride-demand = "ride_demand.cli:main"
+
+[dependency-groups]
+pipeline = [
+    "dvc>=3.55",
+    "mlflow>=3.7",
+    "pandera>=0.24",
+    "pyarrow>=18",
+    "scipy>=1.14",
+]
+dev = [
+    "httpx2>=0.1",
+    "mypy>=1.13",
+    "pandas-stubs>=2.2",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "scipy-stubs>=1.14",
+    "types-pyyaml>=6.0",
+]
+
+[tool.uv]
+default-groups = ["pipeline", "dev"]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ride_demand"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "PT", "RUF", "N", "S", "PTH"]
+ignore = [
+    "S101", # assert is fine in tests and for internal invariants
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "N802"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+mypy_path = "src"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+strict_equality = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib.*", "mlflow.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["ride_demand"]
+branch = true
