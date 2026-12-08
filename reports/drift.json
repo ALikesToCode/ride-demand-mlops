@@ -1,0 +1,96 @@
+{
+  "reference": {
+    "start": "2011-06-01",
+    "end": "2011-08-31",
+    "rows": 2182
+  },
+  "current": {
+    "start": "2011-12-01",
+    "end": "2012-02-29",
+    "rows": 2157
+  },
+  "psi_threshold": 0.2,
+  "min_drifted_features": 1,
+  "features": {
+    "temp": {
+      "psi": 8.7065,
+      "ks_statistic": 0.9848,
+      "ks_pvalue": 0.0,
+      "drifted": true,
+      "reference_mean": 0.72,
+      "current_mean": 0.3054
+    },
+    "atemp": {
+      "psi": 8.6854,
+      "ks_statistic": 0.9848,
+      "ks_pvalue": 0.0,
+      "drifted": true,
+      "reference_mean": 0.6718,
+      "current_mean": 0.3066
+    },
+    "hum": {
+      "psi": 0.0438,
+      "ks_statistic": 0.0897,
+      "ks_pvalue": 4.809e-08,
+      "drifted": false,
+      "reference_mean": 0.6026,
+      "current_mean": 0.6041
+    },
+    "windspeed": {
+      "psi": 0.0414,
+      "ks_statistic": 0.0752,
+      "ks_pvalue": 8.662e-06,
+      "drifted": false,
+      "reference_mean": 0.1796,
+      "current_mean": 0.196
+    },
+    "weathersit": {
+      "psi": 0.1012,
+      "ks_statistic": 0.1392,
+      "ks_pvalue": 8.455e-19,
+      "drifted": false,
+      "reference_mean": 1.2562,
+      "current_mean": 1.4409
+    },
+    "hour": {
+      "psi": 0.0006,
+      "ks_statistic": 0.0078,
+      "ks_pvalue": 1.0,
+      "drifted": false,
+      "reference_mean": 11.505,
+      "current_mean": 11.6022
+    },
+    "cnt_lag_24h": {
+      "psi": 0.2235,
+      "ks_statistic": 0.1932,
+      "ks_pvalue": 6.931e-36,
+      "drifted": true,
+      "reference_mean": 191.8964,
+      "current_mean": 133.8679
+    },
+    "cnt_lag_168h": {
+      "psi": 0.25,
+      "ks_statistic": 0.2089,
+      "ks_pvalue": 6.429e-42,
+      "drifted": true,
+      "reference_mean": 193.2993,
+      "current_mean": 131.1043
+    },
+    "cnt": {
+      "psi": 0.2362,
+      "ks_statistic": 0.1978,
+      "ks_pvalue": 1.309e-37,
+      "drifted": true,
+      "reference_mean": 192.483,
+      "current_mean": 133.1229
+    }
+  },
+  "drifted_features": [
+    "temp",
+    "atemp",
+    "cnt_lag_24h",
+    "cnt_lag_168h",
+    "cnt"
+  ],
+  "retrain_triggered": true
+}

@@ -1,0 +1,82 @@
+# `uv run dvc repro` rebuilds everything below from the pinned download.
+stages:
+  download:
+    cmd: ride-demand download --force
+    params:
+      - data
+    outs:
+      - data/raw/hour.csv
+
+  validate:
+    cmd: ride-demand validate
+    deps:
+      - data/raw/hour.csv
+      - src/ride_demand/schema.py
+    outs:
+      - data/validated/hour.parquet
+
+  features:
+    cmd: ride-demand features
+    deps:
+      - data/validated/hour.parquet
+      - src/ride_demand/features.py
+    outs:
+      - data/features/features.parquet
+
+  train:
+    cmd: ride-demand train
+    deps:
+      - data/features/features.parquet
+      - src/ride_demand/split.py
+      - src/ride_demand/train.py
+    params:
+      - split
+      - train
+      - tracking
+    outs:
+      - models/candidate
+    metrics:
+      - reports/train.json:
+          cache: false
+
+  evaluate:
+    cmd: ride-demand evaluate
+    deps:
+      - data/features/features.parquet
+      - models/candidate
+      - src/ride_demand/evaluate.py
+      - src/ride_demand/metrics.py
+    params:
+      - split
+    metrics:
+      - reports/metrics.json:
+          cache: false
+
+  promote:
+    # Reads and moves models/production (the local registry), which is state, not an output.
+    cmd: ride-demand promote
+    deps:
+      - data/features/features.parquet
+      - models/candidate
+      - reports/metrics.json
+      - src/ride_demand/promote.py
+    params:
+      - split
+      - promotion
+    outs:
+      - reports/promotion.json:
+          cache: false
+
+  drift:
+    cmd: ride-demand drift
+    deps:
+      - data/features/features.parquet
+      - src/ride_demand/drift.py
+    params:
+      - drift
+    metrics:
+      - reports/drift.json:
+          cache: false
+    outs:
+      - reports/drift.html:
+          cache: false

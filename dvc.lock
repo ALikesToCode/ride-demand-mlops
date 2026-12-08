@@ -1,0 +1,204 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: ride-demand download --force
+    params:
+      params.yaml:
+        data:
+          url: 
+            https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip
+          sha256: 
+            b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401
+          member: hour.csv
+    outs:
+    - path: data/raw/hour.csv
+      hash: md5
+      md5: d50bd5a6f55131e72a7bedc334e2fce1
+      size: 1156736
+  validate:
+    cmd: ride-demand validate
+    deps:
+    - path: data/raw/hour.csv
+      hash: md5
+      md5: d50bd5a6f55131e72a7bedc334e2fce1
+      size: 1156736
+    - path: src/ride_demand/schema.py
+      hash: md5
+      md5: 6a12b867e280c123e18a616317d08270
+      size: 4370
+    outs:
+    - path: data/validated/hour.parquet
+      hash: md5
+      md5: 02730d506a8723b83303b13d297c9a45
+      size: 306048
+  features:
+    cmd: ride-demand features
+    deps:
+    - path: data/validated/hour.parquet
+      hash: md5
+      md5: 02730d506a8723b83303b13d297c9a45
+      size: 306048
+    - path: src/ride_demand/features.py
+      hash: md5
+      md5: 51380d2b6890c92f37b4f427cdca59ba
+      size: 3856
+    outs:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: 9d5543ee2afe416baa1372ebb7135c2a
+      size: 295096
+  train:
+    cmd: ride-demand train
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: 9d5543ee2afe416baa1372ebb7135c2a
+      size: 295096
+    - path: src/ride_demand/split.py
+      hash: md5
+      md5: 64f4d5107c6df8e77e2d0098bae0aa4a
+      size: 2787
+    - path: src/ride_demand/train.py
+      hash: md5
+      md5: 6287bfe428da221797ef4bf6fae28e70
+      size: 4848
+    params:
+      params.yaml:
+        split:
+          validation_start: '2012-07-01'
+          test_start: '2012-10-01'
+        tracking:
+          experiment: ride-demand
+        train:
+          seed: 42
+          grid:
+            learning_rate:
+            - 0.05
+            - 0.1
+            max_leaf_nodes:
+            - 31
+            - 63
+            max_iter:
+            - 300
+            - 600
+            min_samples_leaf:
+            - 20
+            l2_regularization:
+            - 0.0
+    outs:
+    - path: models/candidate
+      hash: md5
+      md5: 7fedfe6a70c0c6de41f93f4afcf5f600.dir
+      size: 1090917
+      nfiles: 2
+    - path: reports/train.json
+      hash: md5
+      md5: 9de08f8ac50d937bf9fa95589e2b541f
+      size: 2956
+  evaluate:
+    cmd: ride-demand evaluate
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: 9d5543ee2afe416baa1372ebb7135c2a
+      size: 295096
+    - path: models/candidate
+      hash: md5
+      md5: 7fedfe6a70c0c6de41f93f4afcf5f600.dir
+      size: 1090917
+      nfiles: 2
+    - path: src/ride_demand/evaluate.py
+      hash: md5
+      md5: 9bb77e583478e2e892dcbcf9c0030d01
+      size: 1917
+    - path: src/ride_demand/metrics.py
+      hash: md5
+      md5: b9b4b5a19fe69fdf6ba2356868bce39e
+      size: 1348
+    params:
+      params.yaml:
+        split:
+          validation_start: '2012-07-01'
+          test_start: '2012-10-01'
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: 577d28264dbe754ec5b5bb650a680c80
+      size: 319
+  promote:
+    cmd: ride-demand promote
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: 9d5543ee2afe416baa1372ebb7135c2a
+      size: 295096
+    - path: models/candidate
+      hash: md5
+      md5: 7fedfe6a70c0c6de41f93f4afcf5f600.dir
+      size: 1090917
+      nfiles: 2
+    - path: reports/metrics.json
+      hash: md5
+      md5: 577d28264dbe754ec5b5bb650a680c80
+      size: 319
+    - path: src/ride_demand/promote.py
+      hash: md5
+      md5: 2e877ac819bbd5bdc3555f87d7f4ded3
+      size: 6272
+    params:
+      params.yaml:
+        promotion:
+          min_improvement_vs_baseline: 0.1
+          min_improvement_vs_production: 0.02
+        split:
+          validation_start: '2012-07-01'
+          test_start: '2012-10-01'
+    outs:
+    - path: reports/promotion.json
+      hash: md5
+      md5: b9959469dc66f82456afec2ce90765ee
+      size: 1043
+  drift:
+    cmd: ride-demand drift
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: 9d5543ee2afe416baa1372ebb7135c2a
+      size: 295096
+    - path: src/ride_demand/drift.py
+      hash: md5
+      md5: 31061b2a1d8c412b7dd8320c10e1bb43
+      size: 8407
+    params:
+      params.yaml:
+        drift:
+          reference:
+            start: '2011-06-01'
+            end: '2011-08-31'
+          current:
+            start: '2011-12-01'
+            end: '2012-02-29'
+          features:
+          - temp
+          - atemp
+          - hum
+          - windspeed
+          - weathersit
+          - hour
+          - cnt_lag_24h
+          - cnt_lag_168h
+          - cnt
+          categorical:
+          - weathersit
+          bins: 10
+          psi_threshold: 0.2
+          min_drifted_features: 1
+    outs:
+    - path: reports/drift.html
+      hash: md5
+      md5: fe18999d078da148252c353f9d14c60a
+      size: 20016
+    - path: reports/drift.json
+      hash: md5
+      md5: 135f6f3de1e3d107fe5adf924cb15f99
+      size: 2080

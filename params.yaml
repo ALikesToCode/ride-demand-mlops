@@ -1,0 +1,51 @@
+# Pipeline parameters. DVC tracks the sections each stage depends on (see dvc.yaml).
+
+data:
+  # UCI Machine Learning Repository, Bike Sharing (DOI 10.24432/C5W894), CC BY 4.0.
+  url: https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip
+  sha256: b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401  # pragma: allowlist secret
+  member: hour.csv
+
+paths:
+  raw: data/raw/hour.csv
+  validated: data/validated/hour.parquet
+  features: data/features/features.parquet
+  candidate: models/candidate
+  registry: models/registry
+  production: models/production
+  reports: reports
+
+# Train on 2011-01 to 2012-06, pick hyperparameters on 2012-07 to 2012-09,
+# hold out 2012-10 to 2012-12 for the final comparison and the promotion gate.
+split:
+  validation_start: "2012-07-01"
+  test_start: "2012-10-01"
+
+train:
+  seed: 42
+  grid:
+    learning_rate: [0.05, 0.1]
+    max_leaf_nodes: [31, 63]
+    max_iter: [300, 600]
+    min_samples_leaf: [20]
+    l2_regularization: [0.0]
+
+promotion:
+  # Relative RMSE reduction a candidate needs on the holdout.
+  min_improvement_vs_baseline: 0.10
+  min_improvement_vs_production: 0.02
+
+drift:
+  # Summer against winter of the first year: weather and demand really do shift.
+  reference: {start: "2011-06-01", end: "2011-08-31"}
+  current: {start: "2011-12-01", end: "2012-02-29"}
+  # Calendar fields that differ by construction between the windows (month) are left out;
+  # hour is kept as a control that should not drift.
+  features: [temp, atemp, hum, windspeed, weathersit, hour, cnt_lag_24h, cnt_lag_168h, cnt]
+  categorical: [weathersit]
+  bins: 10
+  psi_threshold: 0.2
+  min_drifted_features: 1
+
+tracking:
+  experiment: ride-demand

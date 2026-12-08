@@ -1,0 +1,147 @@
+{
+  "windows": {
+    "train": {
+      "rows": 12641,
+      "start": "2011-01-08 00:00:00",
+      "end": "2012-06-30 23:00:00"
+    },
+    "validation": {
+      "rows": 2208,
+      "start": "2012-07-01 00:00:00",
+      "end": "2012-09-30 23:00:00"
+    },
+    "test": {
+      "rows": 2101,
+      "start": "2012-10-01 00:00:00",
+      "end": "2012-12-31 23:00:00"
+    }
+  },
+  "refit_window": {
+    "rows": 14849,
+    "start": "2011-01-08 00:00:00",
+    "end": "2012-09-30 23:00:00"
+  },
+  "best_config": {
+    "l2_regularization": 0.0,
+    "learning_rate": 0.05,
+    "max_iter": 300,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 20
+  },
+  "validation": {
+    "model": {
+      "rmse": 76.7624,
+      "mae": 49.2362
+    },
+    "baseline": {
+      "rmse": 97.892,
+      "mae": 55.9977
+    }
+  },
+  "grid": [
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.05,
+        "max_iter": 300,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 76.7624,
+        "mae": 49.2362
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.05,
+        "max_iter": 300,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 80.0536,
+        "mae": 51.4242
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.05,
+        "max_iter": 600,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 79.5924,
+        "mae": 52.0888
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.05,
+        "max_iter": 600,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 82.5115,
+        "mae": 53.6924
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "max_iter": 300,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 80.177,
+        "mae": 53.109
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "max_iter": 300,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 84.1852,
+        "mae": 54.6093
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "max_iter": 600,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 82.89,
+        "mae": 55.3817
+      }
+    },
+    {
+      "config": {
+        "l2_regularization": 0.0,
+        "learning_rate": 0.1,
+        "max_iter": 600,
+        "max_leaf_nodes": 63,
+        "min_samples_leaf": 20
+      },
+      "validation": {
+        "rmse": 85.8695,
+        "mae": 56.2233
+      }
+    }
+  ]
+}

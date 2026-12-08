@@ -1,0 +1,43 @@
+{
+  "decided_at": "2026-12-08T03:58:35+00:00",
+  "promoted": true,
+  "reason": "all checks passed",
+  "candidate_version": "20261208T035821Z-932ebef0",
+  "production_version_before": null,
+  "production_version_after": "20261208T035821Z-932ebef0",
+  "holdout": {
+    "rows": 2101,
+    "start": "2012-10-01 00:00:00",
+    "end": "2012-12-31 23:00:00"
+  },
+  "rmse": {
+    "candidate": 70.6371,
+    "baseline_seasonal_naive": 114.7714,
+    "production": null
+  },
+  "mae": {
+    "candidate": 45.2661,
+    "baseline_seasonal_naive": 69.4736,
+    "production": null
+  },
+  "rules": {
+    "min_improvement_vs_baseline": 0.1,
+    "min_improvement_vs_production": 0.02
+  },
+  "checks": [
+    {
+      "name": "beats_baseline",
+      "passed": true,
+      "improvement": 0.3845,
+      "required": 0.1,
+      "detail": "RMSE 70.64 vs seasonal naive 114.77 (+38.5%, need >= 10%)"
+    },
+    {
+      "name": "beats_production",
+      "passed": true,
+      "improvement": null,
+      "required": 0.02,
+      "detail": "no production model yet"
+    }
+  ]
+}
