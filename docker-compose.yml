@@ -1,0 +1,16 @@
+# Runs the prediction service against the locally promoted model.
+# Build the model first (`uv run dvc repro`), then: docker compose up --build
+services:
+  api:
+    build: .
+    image: ride-demand-api:local
+    ports:
+      - "127.0.0.1:${RIDE_PORT:-8000}:8000"
+    environment:
+      RIDE_LOG_LEVEL: ${RIDE_LOG_LEVEL:-INFO}
+      RIDE_MAX_BATCH_SIZE: ${RIDE_MAX_BATCH_SIZE:-1000}
+    volumes:
+      # models/production is a relative symlink into models/registry, so mount the whole
+      # directory. Read-only: the container never changes the registry.
+      - ./models:/app/models:ro
+    restart: unless-stopped
