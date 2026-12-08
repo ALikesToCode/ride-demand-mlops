@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUNBUFFERED: "1"
+  OMP_NUM_THREADS: "2"
+
+jobs:
+  lint:
+    name: Lint and type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run pytest --cov --cov-report=term-missing:skip-covered
+
+  pipeline:
+    name: Sample training run, promotion gate and container
+    runs-on: ubuntu-latest
+    env:
+      MLFLOW_TRACKING_URI: sqlite:///build/ci/mlruns/mlflow.db
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+
+      - name: Check the DVC pipeline definition
+        run: uv run dvc dag
+
+      - name: Cache the raw data (keyed on the pinned checksum)
+        uses: actions/cache@v6
+        with:
+          path: data/raw/hour.csv
+          key: uci-bike-sharing-b70182d0d0508e9a
+
+      - name: Download and verify the dataset
+        run: uv run ride-demand --params params.ci.yaml download
+
+      - name: Validate, build features, train, evaluate, gate, drift (sample)
+        run: uv run ride-demand --params params.ci.yaml pipeline
+
+      - name: The first model must pass the gate
+        run: jq -e '.promoted == true' build/ci/reports/promotion.json
+
+      - name: The same model again must be rejected by the production margin
+        run: uv run ride-demand --params params.ci.yaml promote --expect rejected
+
+      - name: Report
+        run: uv run ride-demand --params params.ci.yaml summary >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the service image
+        run: docker build -t ride-demand-api:ci .
+
+      - name: Container answers health, readiness and a prediction
+        run: |
+          uv run ride-demand --params params.ci.yaml sample-requests \
+            --rows 3 --format json --output build/ci/requests.json
+          scripts/smoke_container.sh ride-demand-api:ci build/ci/models build/ci/requests.json
+
+      - name: Keep the sample reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-sample-reports
+          path: build/ci/reports
+          if-no-files-found: ignore

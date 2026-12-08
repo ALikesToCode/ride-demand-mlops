@@ -1,0 +1,46 @@
+# Small sample run for CI: nine months of 2011 and a single hyperparameter setting.
+# Outputs go under build/ci so they never mix with the full pipeline's results.
+# Run: uv run ride-demand --params params.ci.yaml pipeline
+
+data:
+  url: https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip
+  sha256: b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401  # pragma: allowlist secret
+  member: hour.csv
+
+paths:
+  raw: data/raw/hour.csv
+  validated: build/ci/data/validated.parquet
+  features: build/ci/data/features.parquet
+  candidate: build/ci/models/candidate
+  registry: build/ci/models/registry
+  production: build/ci/models/production
+  reports: build/ci/reports
+
+split:
+  start: "2011-01-01"
+  validation_start: "2011-07-01"
+  test_start: "2011-08-15"
+  end: "2011-09-30"
+
+train:
+  seed: 42
+  grid:
+    learning_rate: [0.1]
+    max_leaf_nodes: [31]
+    max_iter: [200]
+
+promotion:
+  min_improvement_vs_baseline: 0.10
+  min_improvement_vs_production: 0.02
+
+drift:
+  reference: {start: "2011-03-01", end: "2011-04-30"}
+  current: {start: "2011-07-01", end: "2011-08-31"}
+  features: [temp, atemp, hum, windspeed, weathersit, hour, cnt_lag_24h, cnt_lag_168h, cnt]
+  categorical: [weathersit]
+  bins: 10
+  psi_threshold: 0.2
+  min_drifted_features: 1
+
+tracking:
+  experiment: ride-demand-ci
