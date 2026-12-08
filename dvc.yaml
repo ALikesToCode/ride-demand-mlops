@@ -46,10 +46,13 @@ stages:
       - models/candidate
       - src/ride_demand/evaluate.py
       - src/ride_demand/metrics.py
+      - src/ride_demand/slices.py
     params:
       - split
     metrics:
       - reports/metrics.json:
+          cache: false
+      - reports/slices.json:
           cache: false
 
   promote:

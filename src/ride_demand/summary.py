@@ -32,6 +32,28 @@ def render_summary(reports: Path) -> str:
                 ],
             )
         )
+    slices_path = reports / "slices.json"
+    if slices_path.exists():
+        out.append("\nHoldout RMSE by slice (model vs seasonal naive):\n\n")
+        rows = [
+            [
+                dim.replace("_", " "),
+                s["slice"],
+                s["rows"],
+                f"{s['mean_actual']:.0f}",
+                f"{s['model']['rmse']:.2f}",
+                f"{s['baseline']['rmse']:.2f}",
+                f"{s['rmse_improvement']:.1%}",
+            ]
+            for dim, entries in read_json(slices_path).items()
+            for s in entries
+        ]
+        out.append(
+            _table(
+                ["dimension", "slice", "hours", "mean rentals", "model RMSE", "naive RMSE", "gain"],
+                rows,
+            )
+        )
     promotion_path = reports / "promotion.json"
     if promotion_path.exists():
         p = read_json(promotion_path)

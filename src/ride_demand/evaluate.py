@@ -13,6 +13,7 @@ from ride_demand.features import REQUEST_COLUMNS, TARGET
 from ride_demand.io_utils import write_json
 from ride_demand.metrics import relative_improvement, report, seasonal_naive
 from ride_demand.model_store import ModelBundle, load_bundle
+from ride_demand.slices import slice_report
 from ride_demand.split import time_split, window
 
 logger = logging.getLogger(__name__)
@@ -32,8 +33,10 @@ def evaluate(params: Params, settings: Settings) -> dict[str, Any]:
 
     test = holdout(params)
     bundle = load_bundle(params.paths.candidate)
-    model_scores = score(bundle, test)
-    baseline_scores = report(test[TARGET], seasonal_naive(test))
+    model_pred = bundle.predict(test[REQUEST_COLUMNS])
+    baseline_pred = seasonal_naive(test)
+    model_scores = report(test[TARGET], model_pred)
+    baseline_scores = report(test[TARGET], baseline_pred)
     result: dict[str, Any] = {
         "holdout": window(test),
         "model": model_scores,
@@ -44,6 +47,7 @@ def evaluate(params: Params, settings: Settings) -> dict[str, Any]:
         },
     }
     write_json(params.paths.reports / "metrics.json", result)
+    write_json(params.paths.reports / "slices.json", slice_report(test, model_pred, baseline_pred))
     with tracking.resume_run(settings, bundle.metadata.mlflow_run_id) as run:
         if run is not None:
             mlflow.log_metrics({f"test_{k}": v for k, v in model_scores.items()})
