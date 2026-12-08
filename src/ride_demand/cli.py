@@ -81,6 +81,13 @@ def cmd_promote(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_explain(args: argparse.Namespace) -> int:
+    from ride_demand.explain import run_explain
+
+    _print(run_explain(_params(args)))
+    return 0
+
+
 def cmd_drift(args: argparse.Namespace) -> int:
     from ride_demand.drift import run_drift
 
@@ -186,6 +193,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["promoted", "rejected"],
         help=f"exit {EXIT_UNEXPECTED_DECISION} unless the gate decides this",
     )
+    add("explain", cmd_explain, "global SHAP summary of the candidate on the holdout")
     p = add("drift", cmd_drift, "compare reference and current windows (PSI, KS)")
     p.add_argument(
         "--fail-on-drift",

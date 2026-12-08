@@ -68,6 +68,27 @@ class PredictResponse(BaseModel):
     predictions: list[Prediction]
 
 
+class Contribution(BaseModel):
+    feature: str
+    value: float = Field(description="The feature value the model saw.")
+    shap_log: float = Field(description="SHAP value in the model's log-count space.")
+    multiplier: float = Field(description="exp(shap_log): factor on the expected count.")
+
+
+class Explanation(BaseModel):
+    timestamp: datetime
+    predicted_count: float
+    base_count: float = Field(description="Expected count before any feature is considered.")
+    contributions: list[Contribution]
+
+
+class ExplainResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_version: str
+    explanations: list[Explanation]
+
+
 class HealthResponse(BaseModel):
     model_config = ConfigDict(protected_namespaces=())
 

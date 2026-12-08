@@ -165,3 +165,26 @@ def test_broken_new_target_keeps_the_last_good_model(
     response = client.get("/ready")
     assert response.status_code == 200
     assert response.json()["model_version"] == before
+
+
+def test_explain_matches_predict(
+    served: tuple[TestClient, Workspace], feature_table: pd.DataFrame
+) -> None:
+    client, _ = served
+    body = {"instances": _instances(feature_table)}
+    predicted = client.post("/v1/predict", json=body).json()
+    response = client.post("/v1/explain", params={"top": 4}, json=body)
+    assert response.status_code == 200
+    explained = response.json()
+    assert explained["model_version"] == predicted["model_version"]
+    for exp, pred in zip(explained["explanations"], predicted["predictions"], strict=True):
+        assert exp["predicted_count"] == pred["predicted_count"]
+        assert len(exp["contributions"]) == 4
+
+
+def test_explain_has_a_smaller_limit(
+    served: tuple[TestClient, Workspace], feature_table: pd.DataFrame
+) -> None:
+    client, _ = served
+    body = {"instances": _instances(feature_table, 6)}
+    assert client.post("/v1/explain", json=body).status_code == 413

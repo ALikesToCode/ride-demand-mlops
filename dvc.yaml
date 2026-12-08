@@ -70,6 +70,18 @@ stages:
       - reports/promotion.json:
           cache: false
 
+  explain:
+    cmd: ride-demand explain
+    deps:
+      - data/features/features.parquet
+      - models/candidate
+      - src/ride_demand/explain.py
+    params:
+      - split
+    metrics:
+      - reports/shap_summary.json:
+          cache: false
+
   drift:
     cmd: ride-demand drift
     deps:

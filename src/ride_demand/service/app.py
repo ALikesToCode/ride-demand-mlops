@@ -17,13 +17,17 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi import FastAPI, HTTPException, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from ride_demand import __version__
 from ride_demand.config import Settings
+from ride_demand.explain import Explainer, per_row
 from ride_demand.model_store import BundleError, ModelBundle, load_bundle
 from ride_demand.schemas import (
+    Contribution,
+    ExplainResponse,
+    Explanation,
     HealthResponse,
     ModelInfo,
     Prediction,
@@ -33,6 +37,9 @@ from ride_demand.schemas import (
 )
 
 logger = logging.getLogger("ride_demand.service")
+
+# SHAP is far slower than a prediction; keep explanation requests small.
+MAX_EXPLAIN_INSTANCES = 100
 
 _WARMUP = pd.DataFrame(
     [
@@ -59,11 +66,21 @@ class ModelHolder:
         self._lock = threading.Lock()
         self._bundle: ModelBundle | None = None
         self._loaded_from: str | None = None
+        self._explainer: Explainer | None = None
         self.error: str | None = None
 
     @property
     def version(self) -> str | None:
         return self._bundle.version if self._bundle else None
+
+    def explainer(self, bundle: ModelBundle) -> Explainer:
+        explainer = self._explainer
+        if explainer is not None and explainer.version == bundle.version:
+            return explainer
+        with self._lock:
+            if self._explainer is None or self._explainer.version != bundle.version:
+                self._explainer = Explainer(bundle)
+            return self._explainer
 
     def get(self) -> ModelBundle | None:
         target = os.path.realpath(self.model_dir)
@@ -187,6 +204,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             predictions=[
                 Prediction(timestamp=item.timestamp, predicted_count=round(float(p), 2))
                 for item, p in zip(body.instances, preds, strict=True)
+            ],
+        )
+
+    @app.post("/v1/explain", response_model=ExplainResponse, tags=["model"])
+    def explain(
+        body: PredictRequest,
+        top: int | None = Query(None, ge=1, description="Return only the largest effects."),
+    ) -> ExplainResponse:
+        """Predictions with SHAP contributions, each shown as a multiplier on the count."""
+        limit = min(settings.max_batch_size, MAX_EXPLAIN_INSTANCES)
+        if len(body.instances) > limit:
+            raise HTTPException(
+                status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"at most {limit} instances per explanation request",
+            )
+        bundle = require_model()
+        rows = pd.DataFrame([item.model_dump() for item in body.instances])
+        preds = bundle.predict(rows)
+        details = per_row(holder.explainer(bundle).explain(rows), top=top)
+        return ExplainResponse(
+            model_version=bundle.version,
+            explanations=[
+                Explanation(
+                    timestamp=item.timestamp,
+                    predicted_count=round(float(p), 2),
+                    base_count=d["base_count"],
+                    contributions=[Contribution(**c) for c in d["contributions"]],
+                )
+                for item, p, d in zip(body.instances, preds, details, strict=True)
             ],
         )
 

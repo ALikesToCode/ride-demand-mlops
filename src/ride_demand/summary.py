@@ -54,6 +54,26 @@ def render_summary(reports: Path) -> str:
                 rows,
             )
         )
+    shap_path = reports / "shap_summary.json"
+    if shap_path.exists():
+        shap_summary = read_json(shap_path)
+        out.append(
+            f"\nMean absolute SHAP value on the holdout ({shap_summary['rows']} hours; "
+            f"base count {shap_summary['base_count']}):\n\n"
+        )
+        out.append(
+            _table(
+                ["feature", "mean abs SHAP (log)", "typical multiplier"],
+                [
+                    [
+                        f["feature"],
+                        f"{f['mean_abs_shap_log']:.3f}",
+                        f"x{f['typical_multiplier']:.2f}",
+                    ]
+                    for f in shap_summary["features"]
+                ],
+            )
+        )
     promotion_path = reports / "promotion.json"
     if promotion_path.exists():
         p = read_json(promotion_path)

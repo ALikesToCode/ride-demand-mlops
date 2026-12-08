@@ -55,11 +55,13 @@ def retrain(params: Params, settings: Settings) -> dict[str, Any]:
 
 def run_all(params: Params, settings: Settings, *, force_download: bool = False) -> dict[str, Any]:
     from ride_demand.drift import run_drift
+    from ride_demand.explain import run_explain
 
     download(params, force=force_download)
     validate(params)
     features(params)
     decision = retrain(params, settings)
+    run_explain(params)
     drift = run_drift(params)
     return {"promotion": decision, "drift": drift}
 

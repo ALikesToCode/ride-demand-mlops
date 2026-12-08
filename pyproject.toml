@@ -19,6 +19,7 @@ dependencies = [
     "pydantic-settings>=2.6",
     "pyyaml>=6.0",
     "scikit-learn>=1.6",
+    "shap>=0.50",
     "uvicorn>=0.32",
 ]
 
@@ -83,7 +84,7 @@ strict_equality = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "mlflow.*"]
+module = ["sklearn.*", "joblib.*", "mlflow.*", "shap.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
