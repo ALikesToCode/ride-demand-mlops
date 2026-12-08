@@ -142,8 +142,13 @@ uv run ride-demand predict-batch --input requests.csv --output predictions.csv
 
 The input has the same columns as an API instance; extra columns pass through. Invalid
 rows are reported by line number and nothing is written. Each output row gets
-`predicted_count` and `model_version`. Inside the container:
-`docker compose run --rm -v "$PWD:/work" api ride-demand predict-batch --input /work/requests.csv --output /work/predictions.csv`.
+`predicted_count` and `model_version`. The same command runs inside the service image
+(as your user, so it can write to the mounted folder):
+
+```bash
+docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" api \
+  ride-demand predict-batch --input /work/requests.csv --output /work/predictions.csv
+```
 
 ## How the pipeline works
 
