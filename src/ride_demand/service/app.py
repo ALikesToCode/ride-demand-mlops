@@ -34,6 +34,22 @@ from ride_demand.schemas import (
 
 logger = logging.getLogger("ride_demand.service")
 
+_WARMUP = pd.DataFrame(
+    [
+        {
+            "timestamp": pd.Timestamp("2012-01-02 08:00"),
+            "holiday": False,
+            "weathersit": 1,
+            "temp": 0.3,
+            "atemp": 0.3,
+            "hum": 0.5,
+            "windspeed": 0.1,
+            "cnt_lag_24h": 100,
+            "cnt_lag_168h": 100,
+        }
+    ]
+)
+
 
 class ModelHolder:
     """Holds the loaded bundle and reloads it when the model directory changes target."""
@@ -58,6 +74,9 @@ class ModelHolder:
                 return self._bundle
             try:
                 bundle = load_bundle(Path(target))
+                # The first predict call pays one-off setup costs; pay them before reporting
+                # ready rather than on a live request.
+                bundle.predict(_WARMUP)
             except (BundleError, OSError, ValueError) as exc:
                 self.error = f"model not loaded from {self.model_dir}: {exc}"
                 if self._bundle is None:

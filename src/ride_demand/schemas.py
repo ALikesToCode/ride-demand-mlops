@@ -7,16 +7,17 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# A real hour from the holdout window (2012-12-31 21:00), as `sample-requests` writes it.
 _EXAMPLE: dict[str, Any] = {
-    "timestamp": "2012-12-03T08:00:00",
+    "timestamp": "2012-12-31T21:00:00",
     "holiday": False,
     "weathersit": 1,
-    "temp": 0.36,
-    "atemp": 0.3636,
-    "hum": 0.81,
-    "windspeed": 0.0896,
-    "cnt_lag_24h": 116,
-    "cnt_lag_168h": 501,
+    "temp": 0.26,
+    "atemp": 0.2576,
+    "hum": 0.6,
+    "windspeed": 0.1642,
+    "cnt_lag_24h": 47,
+    "cnt_lag_168h": 22,
 }
 
 
