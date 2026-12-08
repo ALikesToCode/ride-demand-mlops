@@ -21,8 +21,12 @@ FROM python:3.12-slim
 RUN useradd --create-home --uid 10001 app
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
+# One OpenMP thread per prediction: scikit-learn otherwise starts a thread per host core
+# for every request, which under a CPU quota cut throughput about fivefold in the load test
+# (see README). Scale out with more containers instead.
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=1 \
     RIDE_MODEL_DIR=/app/models/production
 USER app
 EXPOSE 8000
