@@ -1,0 +1,178 @@
+{
+  "season": [
+    {
+      "slice": "autumn",
+      "rows": 1363,
+      "mean_actual": 250.08,
+      "model": {
+        "rmse": 72.7447,
+        "mae": 46.9807
+      },
+      "baseline": {
+        "rmse": 116.3601,
+        "mae": 71.551
+      },
+      "rmse_improvement": 0.3748
+    },
+    {
+      "slice": "winter",
+      "rows": 738,
+      "mean_actual": 167.62,
+      "model": {
+        "rmse": 66.5693,
+        "mae": 42.0992
+      },
+      "baseline": {
+        "rmse": 111.7779,
+        "mae": 65.6369
+      },
+      "rmse_improvement": 0.4045
+    }
+  ],
+  "weather": [
+    {
+      "slice": "clear",
+      "rows": 1187,
+      "mean_actual": 238.49,
+      "model": {
+        "rmse": 66.9487,
+        "mae": 43.6758
+      },
+      "baseline": {
+        "rmse": 103.5738,
+        "mae": 63.08
+      },
+      "rmse_improvement": 0.3536
+    },
+    {
+      "slice": "light rain or snow",
+      "rows": 154,
+      "mean_actual": 137.29,
+      "model": {
+        "rmse": 92.1779,
+        "mae": 58.9978
+      },
+      "baseline": {
+        "rmse": 184.9747,
+        "mae": 129.3831
+      },
+      "rmse_improvement": 0.5017
+    },
+    {
+      "slice": "mist or cloud",
+      "rows": 760,
+      "mean_actual": 210.97,
+      "model": {
+        "rmse": 71.2146,
+        "mae": 44.9673
+      },
+      "baseline": {
+        "rmse": 112.8143,
+        "mae": 67.3197
+      },
+      "rmse_improvement": 0.3687
+    }
+  ],
+  "hour_band": [
+    {
+      "slice": "00-05 night",
+      "rows": 513,
+      "mean_actual": 29.27,
+      "model": {
+        "rmse": 20.9091,
+        "mae": 10.4184
+      },
+      "baseline": {
+        "rmse": 26.5535,
+        "mae": 13.1209
+      },
+      "rmse_improvement": 0.2126
+    },
+    {
+      "slice": "06-09 morning peak",
+      "rows": 348,
+      "mean_actual": 264.01,
+      "model": {
+        "rmse": 87.9853,
+        "mae": 57.9799
+      },
+      "baseline": {
+        "rmse": 148.626,
+        "mae": 84.1408
+      },
+      "rmse_improvement": 0.408
+    },
+    {
+      "slice": "10-15 midday",
+      "rows": 528,
+      "mean_actual": 285.53,
+      "model": {
+        "rmse": 77.913,
+        "mae": 56.4021
+      },
+      "baseline": {
+        "rmse": 121.0936,
+        "mae": 88.7992
+      },
+      "rmse_improvement": 0.3566
+    },
+    {
+      "slice": "16-19 evening peak",
+      "rows": 356,
+      "mean_actual": 424.16,
+      "model": {
+        "rmse": 101.3597,
+        "mae": 78.1634
+      },
+      "baseline": {
+        "rmse": 169.0715,
+        "mae": 124.5056
+      },
+      "rmse_improvement": 0.4005
+    },
+    {
+      "slice": "20-23 late",
+      "rows": 356,
+      "mean_actual": 157.07,
+      "model": {
+        "rmse": 44.4122,
+        "mae": 33.64
+      },
+      "baseline": {
+        "rmse": 69.2601,
+        "mae": 52.6461
+      },
+      "rmse_improvement": 0.3588
+    }
+  ],
+  "day_type": [
+    {
+      "slice": "weekend or holiday",
+      "rows": 718,
+      "mean_actual": 195.57,
+      "model": {
+        "rmse": 73.466,
+        "mae": 48.0992
+      },
+      "baseline": {
+        "rmse": 127.2268,
+        "mae": 81.8928
+      },
+      "rmse_improvement": 0.4226
+    },
+    {
+      "slice": "working day",
+      "rows": 1383,
+      "mean_actual": 234.38,
+      "model": {
+        "rmse": 69.1228,
+        "mae": 43.7952
+      },
+      "baseline": {
+        "rmse": 107.7387,
+        "mae": 63.026
+      },
+      "rmse_improvement": 0.3584
+    }
+  ]
+}

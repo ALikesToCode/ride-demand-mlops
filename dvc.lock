@@ -88,7 +88,7 @@ stages:
     outs:
     - path: models/candidate
       hash: md5
-      md5: 7fedfe6a70c0c6de41f93f4afcf5f600.dir
+      md5: 0bc3af945a81882243fe596d38b8c13a.dir
       size: 1090917
       nfiles: 2
     - path: reports/train.json
@@ -104,17 +104,21 @@ stages:
       size: 295096
     - path: models/candidate
       hash: md5
-      md5: 7fedfe6a70c0c6de41f93f4afcf5f600.dir
+      md5: 0bc3af945a81882243fe596d38b8c13a.dir
       size: 1090917
       nfiles: 2
     - path: src/ride_demand/evaluate.py
       hash: md5
-      md5: 9bb77e583478e2e892dcbcf9c0030d01
-      size: 1917
+      md5: d4dc9fe32f9ee5a467c6edb935bff6ec
+      size: 2163
     - path: src/ride_demand/metrics.py
       hash: md5
       md5: b9b4b5a19fe69fdf6ba2356868bce39e
       size: 1348
+    - path: src/ride_demand/slices.py
+      hash: md5
+      md5: 255aee75eb79613457a1f011a5332757
+      size: 2922
     params:
       params.yaml:
         split:
@@ -125,6 +129,10 @@ stages:
       hash: md5
       md5: 577d28264dbe754ec5b5bb650a680c80
       size: 319
+    - path: reports/slices.json
+      hash: md5
+      md5: be231d84b50cdf328d4b081976b7f571
+      size: 3400
   promote:
     cmd: ride-demand promote
     deps:
@@ -134,7 +142,7 @@ stages:
       size: 295096
     - path: models/candidate
       hash: md5
-      md5: 7fedfe6a70c0c6de41f93f4afcf5f600.dir
+      md5: 0bc3af945a81882243fe596d38b8c13a.dir
       size: 1090917
       nfiles: 2
     - path: reports/metrics.json
@@ -156,7 +164,7 @@ stages:
     outs:
     - path: reports/promotion.json
       hash: md5
-      md5: b9959469dc66f82456afec2ce90765ee
+      md5: c67a0823a810a95832da4d18c08c3543
       size: 1043
   drift:
     cmd: ride-demand drift
@@ -202,3 +210,29 @@ stages:
       hash: md5
       md5: 135f6f3de1e3d107fe5adf924cb15f99
       size: 2080
+  explain:
+    cmd: ride-demand explain
+    deps:
+    - path: data/features/features.parquet
+      hash: md5
+      md5: 9d5543ee2afe416baa1372ebb7135c2a
+      size: 295096
+    - path: models/candidate
+      hash: md5
+      md5: 0bc3af945a81882243fe596d38b8c13a.dir
+      size: 1090917
+      nfiles: 2
+    - path: src/ride_demand/explain.py
+      hash: md5
+      md5: 8ef3a42e3dd5767155f5ad9e5417ed88
+      size: 3883
+    params:
+      params.yaml:
+        split:
+          validation_start: '2012-07-01'
+          test_start: '2012-10-01'
+    outs:
+    - path: reports/shap_summary.json
+      hash: md5
+      md5: 94d20a287523a17b4a5a51111841890c
+      size: 1387

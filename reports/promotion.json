@@ -1,10 +1,10 @@
 {
-  "decided_at": "2026-12-08T03:58:35+00:00",
+  "decided_at": "2026-12-08T04:22:13+00:00",
   "promoted": true,
   "reason": "all checks passed",
-  "candidate_version": "20261208T035821Z-932ebef0",
+  "candidate_version": "20261208T042157Z-932ebef0",
   "production_version_before": null,
-  "production_version_after": "20261208T035821Z-932ebef0",
+  "production_version_after": "20261208T042157Z-932ebef0",
   "holdout": {
     "rows": 2101,
     "start": "2012-10-01 00:00:00",

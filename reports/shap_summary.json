@@ -1,0 +1,66 @@
+{
+  "rows": 2101,
+  "base_count": 101.97,
+  "features": [
+    {
+      "feature": "cnt_lag_168h",
+      "mean_abs_shap_log": 0.6012,
+      "typical_multiplier": 1.824
+    },
+    {
+      "feature": "hour",
+      "mean_abs_shap_log": 0.276,
+      "typical_multiplier": 1.318
+    },
+    {
+      "feature": "cnt_lag_24h",
+      "mean_abs_shap_log": 0.2368,
+      "typical_multiplier": 1.267
+    },
+    {
+      "feature": "temp",
+      "mean_abs_shap_log": 0.1075,
+      "typical_multiplier": 1.113
+    },
+    {
+      "feature": "hum",
+      "mean_abs_shap_log": 0.0693,
+      "typical_multiplier": 1.072
+    },
+    {
+      "feature": "weathersit",
+      "mean_abs_shap_log": 0.0597,
+      "typical_multiplier": 1.061
+    },
+    {
+      "feature": "workingday",
+      "mean_abs_shap_log": 0.0422,
+      "typical_multiplier": 1.043
+    },
+    {
+      "feature": "dayofweek",
+      "mean_abs_shap_log": 0.0379,
+      "typical_multiplier": 1.039
+    },
+    {
+      "feature": "month",
+      "mean_abs_shap_log": 0.0332,
+      "typical_multiplier": 1.034
+    },
+    {
+      "feature": "atemp",
+      "mean_abs_shap_log": 0.0215,
+      "typical_multiplier": 1.022
+    },
+    {
+      "feature": "windspeed",
+      "mean_abs_shap_log": 0.0212,
+      "typical_multiplier": 1.021
+    },
+    {
+      "feature": "holiday",
+      "mean_abs_shap_log": 0.0085,
+      "typical_multiplier": 1.009
+    }
+  ]
+}

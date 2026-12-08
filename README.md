@@ -5,12 +5,14 @@
 An end-to-end MLOps pipeline that forecasts hourly bike-share rentals, runnable on one
 machine with no cloud account. It downloads a public dataset at a pinned checksum,
 validates it, builds leak-free time features, trains a tracked model, promotes it only if
-it beats the current one, serves it over HTTP and in batch, and watches for drift.
+it beats the current one, explains its predictions, serves it over HTTP and in batch, and
+watches for drift.
 
 ```mermaid
 flowchart LR
   download --> validate --> features --> train --> evaluate --> promote
   features --> drift
+  promote --> explain
   promote -- "moves symlink" --> production[("models/production")]
   production --> api["FastAPI service"]
   production --> batch["batch CLI"]
@@ -24,6 +26,7 @@ flowchart LR
 | Schema validation | pandera |
 | Model | scikit-learn `HistGradientBoostingRegressor`, Poisson loss |
 | Experiment tracking | MLflow, local SQLite store |
+| Explanations | SHAP `TreeExplainer` |
 | Serving | FastAPI and pydantic, JSON logs |
 | Packaging | Docker, docker compose |
 | CI | GitHub Actions: ruff, mypy, pytest, sample training run, container smoke test |
@@ -45,6 +48,50 @@ never seen during training or model selection):
 
 On the validation window used to pick hyperparameters (2012-07-01 to 2012-09-30), the
 model scored RMSE 76.76 against the baseline's 97.89 (`reports/train.json`).
+
+**Where the model is weaker** (holdout RMSE by slice, `reports/slices.json`). The data has
+no protected attribute, so this breakdown looks for weak spots rather than unfair ones:
+
+| dimension | slice | hours | mean rentals | model RMSE | naive RMSE | gain |
+|---|---|---|---|---|---|---|
+| season | autumn | 1363 | 250 | 72.74 | 116.36 | 37.5% |
+| season | winter | 738 | 168 | 66.57 | 111.78 | 40.5% |
+| weather | clear | 1187 | 238 | 66.95 | 103.57 | 35.4% |
+| weather | light rain or snow | 154 | 137 | 92.18 | 184.97 | 50.2% |
+| weather | mist or cloud | 760 | 211 | 71.21 | 112.81 | 36.9% |
+| hour band | 00-05 night | 513 | 29 | 20.91 | 26.55 | 21.3% |
+| hour band | 06-09 morning peak | 348 | 264 | 87.99 | 148.63 | 40.8% |
+| hour band | 10-15 midday | 528 | 286 | 77.91 | 121.09 | 35.7% |
+| hour band | 16-19 evening peak | 356 | 424 | 101.36 | 169.07 | 40.1% |
+| hour band | 20-23 late | 356 | 157 | 44.41 | 69.26 | 35.9% |
+| day type | weekend or holiday | 718 | 196 | 73.47 | 127.23 | 42.3% |
+| day type | working day | 1383 | 234 | 69.12 | 107.74 | 35.8% |
+
+The model beats the baseline in every slice. Its largest errors are in the commute peaks,
+where counts are highest, and in rain, where it has only 154 holdout hours but gains the
+most: last week's count says nothing about today's weather. The holdout has no hour of
+heavy rain (`weathersit` 4).
+
+**What drives predictions** (mean absolute SHAP value over the holdout,
+`reports/shap_summary.json`). The model predicts log(count), so a SHAP value `v` multiplies
+the expected count by `exp(v)`; "typical multiplier" is `exp` of the mean absolute value.
+
+| feature | mean abs SHAP (log) | typical multiplier |
+|---|---|---|
+| cnt_lag_168h | 0.601 | x1.82 |
+| hour | 0.276 | x1.32 |
+| cnt_lag_24h | 0.237 | x1.27 |
+| temp | 0.107 | x1.11 |
+| hum | 0.069 | x1.07 |
+| weathersit | 0.060 | x1.06 |
+| workingday | 0.042 | x1.04 |
+| dayofweek | 0.038 | x1.04 |
+| month | 0.033 | x1.03 |
+| atemp | 0.021 | x1.02 |
+| windspeed | 0.021 | x1.02 |
+| holiday | 0.009 | x1.01 |
+
+The two lagged counts and the hour carry most of the signal; weather adjusts it.
 
 **Drift between summer and winter** (reference 2011-06-01 to 2011-08-31, current
 2011-12-01 to 2012-02-29; a feature counts as drifted at PSI ≥ 0.2):
@@ -88,8 +135,8 @@ uv run ride-demand summary    # the tables above
 uv run dvc push               # optional: store data and models in the local DVC remote
 ```
 
-`dvc repro` downloads about 280 kB from the UCI repository and finished in under a minute
-on the development machine. A second `dvc repro` does nothing until data, code or
+`dvc repro` downloads about 280 kB from the UCI repository and took about a minute on the
+development machine. A second `dvc repro` does nothing until data, code or
 parameters change; `uv run dvc metrics show` lists every metric and
 `uv run dvc params diff` shows parameter changes against the last commit.
 
@@ -118,6 +165,7 @@ curl -s -X POST localhost:8000/v1/predict -H 'content-type: application/json' -d
 | `GET /health` | Liveness. 200 whenever the process is up, with or without a model. |
 | `GET /ready` | Readiness. 200 with the model version once a model is loaded and warmed up, 503 before. |
 | `POST /v1/predict` | Body `{"instances": [...]}`, up to `RIDE_MAX_BATCH_SIZE` hours per call. |
+| `POST /v1/explain` | Same body, up to 100 hours; adds SHAP contributions per hour. `?top=3` keeps the largest. |
 | `GET /v1/model` | Version, training window, hyperparameters, feature list, checksum. |
 | `GET /docs` | OpenAPI UI with a request example. |
 
@@ -130,6 +178,12 @@ An instance is one hour: `timestamp` (start of the hour, local time, no offset),
 source data), and `cnt_lag_24h` / `cnt_lag_168h` (rentals in the same hour one day and
 one week earlier). Unknown fields, out-of-range values and timestamps that are not on the
 hour are rejected with 422.
+
+`/v1/explain` returns, for each hour, the prediction, the model's base count, and each
+feature's contribution as a multiplier; the base count times all multipliers equals the
+prediction. For 2012-12-31 23:00 it reported a base count of 101.97, last week's count
+(11 rentals) as x0.45, the late hour as x1.21 and the cold as x0.88, for a prediction of
+54.18.
 
 When the gate promotes a new model, the running service picks it up on the next request;
 if the new bundle fails to load, it keeps serving the previous one and logs the error.
@@ -200,6 +254,10 @@ atomically, so earlier versions stay available for rollback.
 `ride-demand promote --expect rejected` (or `promoted`) exits non-zero on any other
 outcome, which is how CI asserts the gate's behaviour.
 
+**Explain** (`explain.py`). SHAP's `TreeExplainer` computes exact contributions for the
+tree ensemble in the model's log space. The stage writes the holdout summary above; the
+service builds one explainer per model version on first use.
+
 **Drift** (`drift.py`). For each monitored column, PSI is computed on bins cut at the
 reference window's deciles (categories for `weathersit`), and the two-sample
 Kolmogorov–Smirnov statistic and p-value come from SciPy. The JSON and HTML reports go to
@@ -208,6 +266,39 @@ in a scheduled job; `ride-demand monitor --retrain` runs train, evaluate and pro
 it is. Retraining that way writes `models/candidate` outside DVC, so afterwards
 `dvc status` reports it as changed; `uv run dvc checkout --force models/candidate`
 restores the tracked one.
+
+## Load test
+
+`scripts/loadtest.py` keeps a fixed number of requests in flight against
+`/v1/predict`, after a warm-up that is not counted, and reports throughput and latency
+percentiles:
+
+```bash
+uv run dvc repro
+docker build -t ride-demand-api:local .
+docker run -d --rm --name ride-demand --cpus=2 -p 127.0.0.1:8000:8000 \
+  -v "$PWD/models:/app/models:ro" -e RIDE_LOG_LEVEL=WARNING ride-demand-api:local
+uv run ride-demand sample-requests --rows 1 --format json --output requests.json
+uv run python scripts/loadtest.py --url http://127.0.0.1:8000 --body requests.json \
+  --concurrency 16 --duration 30 --warmup 5
+```
+
+Measured on 2026-12-08 on a laptop with an Intel Core Ultra 9 285HX (24 threads), with the
+container limited to 2 CPUs, one-hour requests, 16 concurrent clients, 30 s measured. The
+machine was shared and heavily loaded (1-minute load average 25 to 50 on 24 threads, about
+one thread idle), so treat the absolute numbers as a pessimistic floor; the comparison
+between the first two rows is the useful part.
+
+| image setting | load avg | requests | errors | req/s | p50 ms | p95 ms | p99 ms |
+|---|---|---|---|---|---|---|---|
+| OpenMP threads = host cores (scikit-learn default) | 39-50 | 628 | 0 | 20.7 | 726 | 1300 | 1585 |
+| `OMP_NUM_THREADS=1` | 34-40 | 3366 | 0 | 111.9 | 116 | 297 | 390 |
+| `OMP_NUM_THREADS=1`, as shipped in the image | 25-35 | 6064 | 0 | 202.0 | 66 | 176 | 238 |
+
+With the default, scikit-learn starts a thread per host core for every one-row
+prediction, and under a 2-CPU quota those threads mostly wait on each other. The image
+now sets `OMP_NUM_THREADS=1`; scale out with more containers instead. The third run used
+the same setting as the second, so the gap between them is machine load, not code.
 
 ## Configuration
 
@@ -232,8 +323,8 @@ The project needs no secrets.
 1. `ruff check`, `ruff format --check` and `mypy` (all of `src/` and `tests/`).
 2. The test suite on a seeded synthetic dataset, so it needs no network.
 3. A sample run (`params.ci.yaml`: January to September 2011, one hyperparameter
-   setting): download with checksum, validate, train, evaluate, then assert that the first
-   model passes the gate and that re-gating the same model is rejected. It then builds
+   setting): download with checksum, validate, train, evaluate, explain, then assert that
+   the first model passes the gate and that re-gating the same model is rejected. It then builds
    the Docker image and runs `scripts/smoke_container.sh`, which checks `/health`,
    `/ready`, one prediction and Docker's own health status. The sample metrics are
    written to the job summary.
@@ -253,12 +344,17 @@ src/ride_demand/
   split.py        time-based split with leakage checks
   train.py        grid search, refit, MLflow logging
   evaluate.py     holdout scores for model and baseline
+  slices.py       holdout scores by season, weather, hour band, day type
   promote.py      promotion gate and decision record
   model_store.py  model bundles, local registry, atomic promotion
+  explain.py      SHAP contributions and the global summary
   drift.py        PSI, KS, JSON and HTML reports
   service/app.py  FastAPI app
   batch.py        CSV scoring
   cli.py          the ride-demand command
+scripts/
+  smoke_container.sh  container health, readiness and prediction check (used by CI)
+  loadtest.py         closed-loop load test
 dvc.yaml, params.yaml, params.ci.yaml, Dockerfile, docker-compose.yml
 ```
 
