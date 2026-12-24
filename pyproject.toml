@@ -3,7 +3,7 @@ name = "ride-demand-mlops"
 version = "0.1.0"
 description = "End-to-end MLOps pipeline for hourly bike-share demand: DVC, MLflow, a promotion gate, a FastAPI service and drift monitoring."
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-MIT-NoAI-NC-1.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Abhyudaya Baiju Tharakan" }]
 requires-python = ">=3.12"
